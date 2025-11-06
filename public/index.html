@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Color Detection Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#4da3ff",
+          "background-light": "#0f0f0f",
+          "background-dark": "#1a1a1a",
+        },
+        fontFamily: {
+          "display": ["Space Grotesk", "sans-serif"],
+        },
+        borderRadius: {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px",
+        },
+      },
+    },
+  };
+  </script>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display min-h-[100dvh]">
+<div class="flex min-h-[100dvh] w-full flex-col">
+  <!-- Top App Bar -->
+  <header class="flex items-center bg-background-dark/90 backdrop-blur p-3 md:p-4 pb-2 justify-between sticky top-0 z-10">
+    <h1 class="text-white text-base md:text-lg font-bold tracking-[-0.015em] flex-1">AI Color Detection Dashboard</h1>
+    <div class="text-white flex size-10 md:size-12 shrink-0 items-center justify-end">
+      <button id="settingsBtn" class="cursor-pointer hover:opacity-80 transition-opacity">
+        <span class="material-symbols-outlined text-2xl md:text-3xl">settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Grid fits in one screen; internal panels scroll if needed -->
+  <main class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 p-3 md:p-4 grow overflow-hidden">
+    <!-- Live Feed Card - Left side of top row -->
+    <section class="col-span-1 flex flex-col gap-3 min-h-0">
+      <div class="relative flex items-center justify-center bg-gray-900 bg-cover bg-center rounded-lg p-2 md:p-3 aspect-video max-h-[48vh]">
+        <div class="absolute inset-3 md:inset-4 border-2 border-dashed border-primary/70 rounded-lg flex items-center justify-center">
+          <p class="text-primary/70 text-xs md:text-sm font-medium bg-background-dark/50 px-2 py-1 rounded">Processing Area</p>
+        </div>
+        <button id="playButton" class="flex shrink-0 items-center justify-center rounded-full size-12 md:size-14 bg-black/40 text-white z-10">
+          <span class="material-symbols-outlined text-3xl md:text-4xl">play_arrow</span>
+        </button>
+        <div id="streamBadge" class="absolute top-2 left-2 flex h-7 md:h-8 shrink-0 items-center justify-center gap-x-2 rounded-lg bg-red-500/80 px-3 md:px-4">
+          <p class="text-white text-xs md:text-sm font-medium">STOPPED</p>
+        </div>
+      </div>
+
+      <!-- Main Control Group -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="startBtn" class="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 md:h-11 px-4 md:px-5 bg-primary text-background-dark text-sm md:text-base font-bold tracking-[0.015em] disabled:opacity-50 disabled:pointer-events-none">
+          <span class="truncate">START STREAM</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="connectBtn" class="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 md:h-11 px-3 md:px-4 bg-blue-500 text-background-dark text-sm md:text-base font-bold tracking-[0.015em] disabled:opacity-50 disabled:pointer-events-none">
+            <span>CONNECT</span>
+          </button>
+          <button id="disconnectBtn" class="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 md:h-11 px-3 md:px-4 bg-red-500 text-white text-sm md:text-base font-bold tracking-[0.015em] disabled:opacity-50 disabled:pointer-events-none">
+            <span>DISCONNECT</span>
+          </button>
+        </div>
+        <p id="statusText" class="text-white/70 text-xs md:text-sm">Status: Idle | Model: Color Detection</p>
+      </div>
+    </section>
+
+    <!-- ESP32 Preview - Right side of top row -->
+    <section class="col-span-1 flex flex-col gap-3 min-h-0">
+      <div class="card rounded-lg p-3 flex flex-col gap-2 h-full">
+        <div class="flex items-center justify-between">
+          <h4 class="text-white/80 text-xs md:text-sm font-medium flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">visibility</span>
+            <span>ESP32 Preview</span>
+          </h4>
+          <span class="text-white/50 text-[10px] md:text-xs" id="previewRes">32x32</span>
+        </div>
+        <div id="debug-preview-container" class="bg-black rounded-md p-2 flex items-center justify-center flex-1 min-h-[120px] md:min-h-[140px]">
+          <p class="text-white/40 text-xs text-center">Preview will appear when streaming starts</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Connection Status Card - Left side of bottom row -->
+    <section class="col-span-1 card rounded-lg p-3 md:p-4 flex flex-col gap-3 min-h-0">
+      <h3 class="card-title text-sm md:text-base flex items-center gap-2"><span class="material-symbols-outlined">dns</span><span>Connection Status</span></h3>
+      <div class="flex items-center justify-between text-white/90 text-xs md:text-sm">
+        <span class="text-white/60">Server</span>
+        <div class="flex items-center gap-2">
+          <span id="serverUrl">wss://192.168.1.100:8765</span>
+          <button id="copyUrlBtn" class="icon-btn" title="Copy URL"><span class="material-symbols-outlined">content_copy</span></button>
+          <span id="serverIcon" class="material-symbols-outlined text-red-400">link_off</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-white/90 text-xs md:text-sm">
+        <span class="text-white/60">Connected Clients</span>
+        <span id="clientCount" class="text-primary font-medium">0</span>
+      </div>
+      <div id="clientsList" class="flex flex-col gap-1.5 max-h-32 overflow-y-auto">
+        <p class="text-white/40 text-xs text-center py-2">No clients connected</p>
+      </div>
+    </section>
+
+    <!-- Live Log Panel - Right side of bottom row -->
+    <section class="col-span-1 card rounded-lg p-3 md:p-4 flex flex-col gap-3 min-h-0">
+      <h3 class="card-title text-sm md:text-base flex items-center gap-2"><span class="material-symbols-outlined">terminal</span><span>Live Log</span></h3>
+      <div id="logPanel" class="log-panel rounded-md p-2 md:p-3 h-40 md:h-44 overflow-y-auto text-[11px] md:text-xs font-mono">
+        <div class="flex gap-2"><span class="text-green-400">[INFO]</span><span class="text-white/50">14:02:15</span><p class="text-white/90">Stream started successfully.</p></div>
+        <div class="flex gap-2"><span class="text-green-400">[INFO]</span><span class="text-white/50">14:02:16</span><p class="text-white/90">Client Desktop-Client-01 connected.</p></div>
+        <div class="flex gap-2"><span class="text-yellow-400">[WARN]</span><span class="text-white/50">14:02:20</span><p class="text-white/90">High latency detected: 120ms.</p></div>
+        <div class="flex gap-2"><span class="text-green-400">[INFO]</span><span class="text-white/50">14:02:25</span><p class="text-white/90">Object 'person' detected at [120, 345].</p></div>
+        <div class="flex gap-2"><span class="text-red-500">[ERROR]</span><span class="text-white/50">14:02:30</span><p class="text-white/90">Failed to encode frame #1024.</p></div>
+        <div class="flex gap-2"><span class="text-yellow-400">[WARN]</span><span class="text-white/50">14:02:35</span><p class="text-white/90">Low FPS detected: 15 FPS.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Settings Slide-in Panel -->
+<div id="settingsOverlay" class="settings-overlay fixed inset-0 bg-black/50 z-50 transition-opacity duration-300 opacity-0 pointer-events-none"></div>
+<div id="settingsPanel" class="settings-panel fixed top-0 right-0 h-full w-full max-w-md bg-[#252525] border-l border-[#333333] shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
+  <div class="sticky top-0 bg-[#252525] border-b border-[#333333] p-4 flex items-center justify-between z-10">
+    <h2 class="text-white text-lg font-bold flex items-center gap-2">
+      <span class="material-symbols-outlined">tune</span>
+      <span>Stream Settings</span>
+    </h2>
+    <button id="closeSettingsBtn" class="cursor-pointer text-white/70 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-2xl">close</span>
+    </button>
+  </div>
+  
+  <div class="p-4 md:p-6 flex flex-col gap-4 md:gap-6">
+    <!-- Resolution -->
+    <div class="flex flex-col gap-2">
+      <label class="text-white/80 text-sm font-medium flex items-center gap-1" for="resolution">
+        Resolution
+        <span class="material-symbols-outlined text-base text-white/50" title="Low resolutions suitable for microcontrollers">info</span>
+      </label>
+      <div class="relative">
+        <select class="ui-select appearance-none text-white text-sm rounded-md py-2 pl-3 pr-8 w-full focus:ring-primary focus:border-primary" id="resolution">
+          <option selected>32x32</option>
+          <option>64x64</option>
+          <option>96x96</option>
+          <option>160x120</option>
+        </select>
+        <span class="material-symbols-outlined select-arrow absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+      </div>
+    </div>
+    
+    <!-- Format -->
+    <div class="flex flex-col gap-2">
+      <label class="text-white/80 text-sm font-medium flex items-center gap-1" for="format">
+        Format
+        <span class="material-symbols-outlined text-base text-white/50" title="Raw pixel data format, not a video codec">info</span>
+      </label>
+      <div class="relative">
+        <select class="ui-select appearance-none text-white text-sm rounded-md py-2 pl-3 pr-8 w-full focus:ring-primary focus:border-primary" id="format">
+          <option selected title="2 bytes per pixel, good for color.">RGB565</option>
+          <option title="3 bytes per pixel, best color quality.">RGB888</option>
+          <option title="1 byte per pixel, smallest data size.">Grayscale</option>
+        </select>
+        <span class="material-symbols-outlined select-arrow absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+      </div>
+    </div>
+    
+    <!-- FPS Slider -->
+    <div class="flex flex-col gap-2">
+      <div class="flex justify-between items-center">
+        <label class="text-white/80 text-sm font-medium" for="fps">Frames Per Second (FPS)</label>
+        <span id="fpsValue" class="text-primary font-medium text-sm">3 FPS</span>
+      </div>
+      <input class="ui-range w-full h-2 rounded-lg appearance-none cursor-pointer" id="fps" type="range" min="1" max="10" value="3" />
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
+
+

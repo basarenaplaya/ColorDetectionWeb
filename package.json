@@ -1,0 +1,17 @@
+{
+  "name": "camespweb",
+  "version": "1.0.0",
+  "description": "AI Vision Dashboard - Node.js static server",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "nodemon server.js",
+    "dev": "nodemon server.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.3"
+  }
+}
