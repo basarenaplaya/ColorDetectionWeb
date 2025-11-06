@@ -128,21 +128,17 @@
         videoContainer.appendChild(videoElement);
       }
       
-      // Get selected processing resolution
       const [procWidth, procHeight] = (resolution?.value || '32x32').split('x').map(Number);
       
-      // Hidden canvas for processing - uses selected resolution
       const canvas = document.createElement('canvas');
       canvas.width = procWidth;
       canvas.height = procHeight;
       canvasContext = canvas.getContext('2d', { willReadFrequently: true });
       
-      // Visible preview canvas for ESP32 preview - CSS handles sizing with object-fit
       previewCanvas = document.createElement('canvas');
       previewCanvas.width = procWidth; // Process at selected resolution
       previewCanvas.height = procHeight;
       
-      // CSS handles all sizing with object-fit: contain - no manual sizing needed
       if (debugPreviewContainer) {
         debugPreviewContainer.innerHTML = '';
         debugPreviewContainer.appendChild(previewCanvas);
@@ -178,7 +174,6 @@
       debugPreviewContainer.innerHTML = '<p class="text-white/40 text-xs text-center">Preview will appear when streaming starts</p>';
     }
     
-    // Restore simple placeholder
     if (videoContainer) {
       videoContainer.innerHTML = `
         <div class="absolute inset-3 md:inset-4 border-2 border-dashed border-primary/70 rounded-lg flex items-center justify-center">
@@ -197,20 +192,19 @@
     const selectedFormat = format?.value || 'RGB565';
 
     try {
-      // --- Step 1: Capture the frame from the webcam ---
+      //Capture the frame from the webcam ---
       canvasContext.drawImage(videoElement, 0, 0, width, height);
       const frame = canvasContext.getImageData(0, 0, width, height);
       const rgbaBytes = frame.data; // The source is always 4 bytes per pixel (R, G, B, A)
 
       let bufferToSend; // This will hold our final, correctly formatted data
 
-      // --- Step 2: Convert the data based on the selected format ---
+      // --Convert the data b
       if (selectedFormat === 'RGB565') {
-        // Create a new buffer that is half the size (2 bytes per pixel)
         bufferToSend = new Uint16Array(width * height);
         for (let i = 0; i < rgbaBytes.length / 4; i++) {
           const r = rgbaBytes[i * 4 + 0] >> 3; // Keep top 5 bits of Red
-          const g = rgbaBytes[i * 4 + 1] >> 2; // Keep top 6 bits of Green
+          const g = rgbaBytes[i * 4 + 1] >> 2; //Keep top 6 bits of Green
           const b = rgbaBytes[i * 4 + 2] >> 3; // Keep top 5 bits of Blue
           
           // Pack the bits into a 16-bit number (RRRRRGGGGGGBBBBB)
@@ -218,7 +212,6 @@
         }
 
       } else if (selectedFormat === 'RGB888') {
-        // Create a new buffer that is 3/4 the size (3 bytes per pixel)
         bufferToSend = new Uint8Array(width * height * 3);
         for (let i = 0; i < rgbaBytes.length / 4; i++) {
           bufferToSend[i * 3 + 0] = rgbaBytes[i * 4 + 0]; // Red
@@ -228,7 +221,6 @@
         }
 
       } else if (selectedFormat === 'Grayscale') {
-        // Create a new buffer that is 1/4 the size (1 byte per pixel)
         bufferToSend = new Uint8Array(width * height);
         for (let i = 0; i < rgbaBytes.length / 4; i++) {
           const r = rgbaBytes[i * 4 + 0];
@@ -239,7 +231,6 @@
         }
       
       } else {
-        // Default or unknown format, just send RGBA
         bufferToSend = rgbaBytes;
       }
 
@@ -285,11 +276,9 @@
             previewData[i * 4 + 3] = 255;
           }
         } else {
-          // If it was RGBA, just use the original
           previewData.set(rgbaBytes);
         }
         
-        // Draw the accurately converted preview to the canvas
         previewCtx.putImageData(previewImageData, 0, 0);
       }
 
@@ -309,7 +298,6 @@
     startBtn.disabled = !connected && !streaming;
     if (!connected && streaming) setStreamingState(false);
     if (!connected) {
-      // Clear client list when disconnected
       updateClientList(0, []);
     }
   }
@@ -337,7 +325,6 @@
 
   startBtn?.addEventListener('click', () => setStreamingState(!streaming));
   
-  // Use event delegation for playButton since it's recreated dynamically
   videoContainer?.addEventListener('click', (e) => {
     if (e.target.closest('#playButton')) {
       setStreamingState(!streaming);
